@@ -201,6 +201,21 @@ def test_existencia_ec2_y_rds(nube):
     assert set(motivos) == {arn_ec2(2), fantasma}
 
 
+
+def test_scheduler_solo_grupos_y_programaciones_omitidas(nube):
+    from types import SimpleNamespace
+    from tagsx.core.scanners.management import scan_untagged_scheduler
+    grupo = f"arn:aws:scheduler:{R}:{CUENTA}:schedule-group/default"
+    prog = f"arn:aws:scheduler:{R}:{CUENTA}:schedule/default/limpieza"
+    pedidos = []
+    cliente = SimpleNamespace(get_paginator=lambda nombre: pedidos.append(nombre) or SimpleNamespace(
+        paginate=lambda: [{"ScheduleGroups": [{"Arn": grupo}]}]))
+    ses = SimpleNamespace(client=lambda *a, **k: cliente)
+    assert [i["ResourceARN"] for i in scan_untagged_scheduler(ses, R, CUENTA, set())] == [grupo]
+    assert pedidos == ["list_schedule_groups"]  # las programaciones ni se listan
+    motivos = omitidos(nube.sesion(), [prog], {prog: {}}, {prog: R}, aviso=lambda _m: None)
+    assert "solo su grupo" in motivos[prog]
+
 # --------------------------------------------------------------------------- historial
 
 def test_historial_y_deshacer(tmp_path):

@@ -34,11 +34,13 @@ def scan_untagged_organizations(sesion, region, account, seen_arns):
 
 
 def scan_untagged_scheduler(sesion, region, account, seen_arns):
+    """Grupos de EventBridge Scheduler (schedule groups). Las programaciones (schedules) no
+    salen: AWS no deja etiquetarlas, solo su grupo."""
     client = sesion.client("scheduler", region_name=region)
-    paginator = client.get_paginator("list_schedules")
+    paginator = client.get_paginator("list_schedule_groups")
     for page in paginator.paginate():
-        for schedule in page.get("Schedules", []):
-            item = emit(schedule["Arn"], seen_arns)
+        for group in page.get("ScheduleGroups", []):
+            item = emit(group["Arn"], seen_arns)
             if item:
                 yield item
 

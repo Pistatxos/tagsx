@@ -116,10 +116,24 @@ MOTIVO_FANTASMA = (
 )
 
 
+MOTIVO_NO_ETIQUETABLE = (
+    "AWS no deja etiquetar una programación de EventBridge Scheduler, solo su grupo "
+    "(schedule group): etiqueta el grupo."
+)
+
+
+def no_etiquetable(arn):
+    """Recursos que AWS no deja etiquetar aunque tengan ARN (la Tagging API los rechazaría)."""
+    servicio, tipo = parse_arn(arn)[:2]
+    return servicio == "scheduler" and tipo == "schedule"
+
+
 def omitidos(ses, arns, actuales, regiones, aviso=print):
     """{arn: motivo} de lo que no se debe intentar etiquetar."""
+    fijos = {a: MOTIVO_NO_ETIQUETABLE for a in arns if no_etiquetable(a)}
+    arns = [a for a in arns if a not in fijos]
     ambiguos = [a for a in arns if a not in actuales]
     motivos = {a: MOTIVO_BORRADO for a in find_missing_resources(ses, ambiguos, regiones, aviso)}
     rds = [a for a in arns if parse_arn(a)[0] == "rds"]
     motivos.update({a: MOTIVO_FANTASMA for a in find_ghost_rds_resources(ses, rds, regiones, aviso)})
-    return motivos
+    return {**motivos, **fijos}

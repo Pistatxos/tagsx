@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+### Cambiado
+
+- **Revisar solo lo marcado**: si hay recursos con cambios marcados, «Revisar» repasa solo esos (el botón dice «Revisar 2 de 3 recursos») y el resto sigue pendiente. Antes revisaba siempre todos los cambios aunque marcaras unos pocos.
+- **EventBridge Scheduler**: el inventario lista los **grupos** (schedule groups) en vez de cada programación. AWS no deja etiquetar las programaciones, solo su grupo; si llega una programación (p. ej. de un Excel antiguo), se omite con ese motivo en vez de fallar al aplicar.
+
 ## 0.1.0
 
 Primera versión publicable, a partir de `xtags.py` (herramienta interna de terminal).

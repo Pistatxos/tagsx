@@ -268,6 +268,9 @@ function pintarBarra() {
   const c = contarCambios();
   $('ePendientes').textContent = c.total ? `${n(c.total)} cambio${c.total === 1 ? '' : 's'} en ${n(c.recursos)} recurso${c.recursos === 1 ? '' : 's'}` : '';
   $('eRevisar').disabled = !c.total;
+  const rv = aRevisar();
+  $('eRevisar').textContent = rv.solo ? `Revisar ${n(rv.arns.length)} de ${n(rv.todos.length)} recursos` : 'Revisar cambios';
+  $('eRevisar').title = rv.solo ? `Solo los recursos con cambios que tienes marcados. Los otros ${n(rv.todos.length - rv.arns.length)} siguen pendientes; quita la selección para revisarlos todos.` : '';
   $('eDescartar').hidden = !c.total;
   const todo = $('selTodo');
   if (todo) {
@@ -456,8 +459,14 @@ $('eDescartar').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------------ revisar y aplicar
+// Qué se revisa: si hay recursos con cambios marcados, solo esos; si no, todos. El botón lo dice («Revisar 2 de 3»).
+function aRevisar() {
+  const todos = Object.keys(E.ed), marcados = todos.filter(a => E.sel.has(a));
+  return { todos, arns: marcados.length ? marcados : todos, solo: marcados.length > 0 && marcados.length < todos.length };
+}
 function itemsPendientes() {
-  return Object.entries(E.ed).map(([arn, cambios]) => {
+  const elegidos = new Set(aRevisar().arns);
+  return Object.entries(E.ed).filter(([arn]) => elegidos.has(arn)).map(([arn, cambios]) => {
     const r = E.porArn.get(arn), base = {};
     for (const k in cambios) base[k] = r && k in r.tags ? r.tags[k] : null;
     return { arn, cambios, base };
