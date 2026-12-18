@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+### Corregido
+
+- **Revisar con selección**: si los recursos marcados no tienen cambios, «Revisar» ya no repasa los cambios de los demás. El botón se deshabilita («Lo marcado no tiene cambios»). Sin nada marcado sigue revisándolo todo. Tras un conflicto, «Tomar lo que hay ahora en AWS…» revisa otra vez los mismos recursos, aunque se haya cambiado la selección.
+
 ## 0.1.1
 
 ### Cambiado

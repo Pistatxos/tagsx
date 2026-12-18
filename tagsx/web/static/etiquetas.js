@@ -267,10 +267,12 @@ function pintarBarra() {
   $('eBloque').classList.toggle('sin-seleccion', !E.sel.size);
   const c = contarCambios();
   $('ePendientes').textContent = c.total ? `${n(c.total)} cambio${c.total === 1 ? '' : 's'} en ${n(c.recursos)} recurso${c.recursos === 1 ? '' : 's'}` : '';
-  $('eRevisar').disabled = !c.total;
   const rv = aRevisar();
-  $('eRevisar').textContent = rv.solo ? `Revisar ${n(rv.arns.length)} de ${n(rv.todos.length)} recursos` : 'Revisar cambios';
-  $('eRevisar').title = rv.solo ? `Solo los recursos con cambios que tienes marcados. Los otros ${n(rv.todos.length - rv.arns.length)} siguen pendientes; quita la selección para revisarlos todos.` : '';
+  $('eRevisar').disabled = !c.total || rv.modo === 'ninguno';
+  $('eRevisar').textContent = rv.modo === 'solo' ? `Revisar ${n(rv.arns.length)} de ${n(rv.todos.length)} recursos`
+    : rv.modo === 'ninguno' && c.total ? 'Lo marcado no tiene cambios' : 'Revisar cambios';
+  $('eRevisar').title = rv.modo === 'solo' ? `Solo los recursos con cambios que tienes marcados. Los otros ${n(rv.todos.length - rv.arns.length)} siguen pendientes; quita la selección para revisarlos todos.`
+    : rv.modo === 'ninguno' && c.total ? `Ninguno de los recursos marcados tiene cambios. Marca alguno de los ${n(rv.todos.length)} con cambios o quita la selección para revisarlos todos.` : '';
   $('eDescartar').hidden = !c.total;
   const todo = $('selTodo');
   if (todo) {
@@ -459,20 +461,14 @@ $('eDescartar').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------------ revisar y aplicar
-// Qué se revisa: si hay recursos con cambios marcados, solo esos; si no, todos. El botón lo dice («Revisar 2 de 3»).
-function aRevisar() {
-  const todos = Object.keys(E.ed), marcados = todos.filter(a => E.sel.has(a));
-  return { todos, arns: marcados.length ? marcados : todos, solo: marcados.length > 0 && marcados.length < todos.length };
-}
-function itemsPendientes() {
-  const elegidos = new Set(aRevisar().arns);
-  return Object.entries(E.ed).filter(([arn]) => elegidos.has(arn)).map(([arn, cambios]) => {
-    const r = E.porArn.get(arn), base = {};
-    for (const k in cambios) base[k] = r && k in r.tags ? r.tags[k] : null;
-    return { arn, cambios, base };
-  });
-}
-$('eRevisar').addEventListener('click', () => revisar(itemsPendientes()));
+// Qué se revisa (revision.js): sin selección, todos los cambios; con selección, solo los marcados
+// que tienen cambios, y si ninguno tiene, nada (el botón se deshabilita). El botón lo dice («Revisar 2 de 3»).
+function aRevisar() { return alcanceRevision(E.ed, E.sel); }
+function itemsPendientes() { return itemsRevision(E.ed, aRevisar().arns, E.porArn); }
+$('eRevisar').addEventListener('click', () => {
+  const items = itemsPendientes();
+  if (items.length) revisar(items);
+});
 
 const sv = v => v == null ? `<span class="sin-valor">${SIN_VALOR}</span>` : esc(v);
 function filaPlan(p) {
@@ -543,7 +539,8 @@ function tomarBase(plan, items, opciones) {
       if (it) it.base[c.clave] = c.ahora;
     }
   }
-  revisar(opciones.deshace ? items : itemsPendientes(), opciones);
+  // Se revisan otra vez los MISMOS recursos (no lo que haya marcado ahora): el alcance no crece tras un conflicto
+  revisar(opciones.deshace ? items : itemsRevision(E.ed, items.map(i => i.arn), E.porArn), opciones);
 }
 async function aplicarCambios(items, confirmacion, opciones) {
   $('cAplicar').disabled = true;
